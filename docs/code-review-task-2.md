@@ -2,10 +2,12 @@
 
 **Project:** NafaSchool School Fee Management System
 **Course:** MIT 624 AI-Powered Software Development
-**Review type:** Developer self-review
+**Review type:** Developer self-review and independent pull-request review
 **Review date:** 1 December 2026
-**Reviewed commit:** 00f5273
-**Related pull request:** [PR #7](https://github.com/sundayolakunleok-maker/nafaschool-okegbemi/pull/7)
+**Reviewed commit:** `a1c583b`
+**Related pull requests:**
+- [PR #7: Pupil Balance API](https://github.com/sundayolakunleok-maker/nafaschool-okegbemi/pull/7)
+- [PR #9: Fix Pupil Registration Database Error Handling](https://github.com/sundayolakunleok-maker/nafaschool-okegbemi/pull/9)
 
 ## 1. Review scope
 
@@ -85,7 +87,7 @@ This limitation is also documented in `docs/payments-api.md`.
 
 **Status: Pass**
 
-The pupil balance and payment routes detect database connection and database busy errors.
+The pupil balance, pupil registration and payment routes detect database connection or database busy errors.
 
 They return HTTP 503 with a generic response:
 
@@ -95,13 +97,21 @@ Internal error details are logged rather than returned to API clients.
 
 ### Finding 6: Unexpected errors
 
-**Status: Pass for payment and balance routes**
+**Status: Pass after correction**
 
-Unexpected errors in the payment and balance routes return HTTP 500 with a generic error message.
+Unexpected errors in the payment, pupil balance and pupil registration routes return HTTP 500 with a generic error message.
 
-**Recommendation:**
+During developer self-review, the pupil registration route was identified as returning HTTP 503 for all caught errors. This incorrectly classified unexpected application errors as service unavailability.
 
-Keep error responses consistent across all routes. The pupil registration route currently handles all caught errors as HTTP 503, so unexpected application errors should be distinguished from genuine database availability failures in a future improvement.
+The issue was corrected in PR #9:
+
+- Database connection or busy errors return HTTP 503.
+- Unexpected internal errors return HTTP 500.
+- Generic responses prevent database details from being exposed to API clients.
+
+Automated tests verify both outcomes.
+
+**Independent review:** PR #9 was approved by `victory4110` before being merged into `main`.
 
 ## 5. Data-integrity review
 
@@ -138,7 +148,7 @@ The pupil row lock serialises payment attempts for the same pupil. This helps pr
 
 ## 6. Before-and-after evidence
 
-### Improvement: Neon integration-test connection
+### Improvement 1: Neon integration-test connection
 
 **Before:**
 
@@ -148,19 +158,37 @@ The earlier Task 2 test run reported 98 passing tests and 17 skipped database in
 
 The test database helper was updated to configure the Neon WebSocket constructor explicitly using the `ws` package.
 
-Commit: `00f5273`
-Commit message: `fix: configure Neon WebSocket for integration tests`
+**Commit:** `00f5273`
+**Commit message:** `fix: configure Neon WebSocket for integration tests`
 
 **After:**
 
-The complete test suite reported:
+The complete test suite subsequently passed all 115 tests across six test files, with no failures or skipped tests at that stage.
 
-- 6 test files passed.
-- 115 tests passed.
-- 0 failures.
-- 0 skipped tests.
+### Improvement 2: Pupil registration error classification
 
-This is a documented implementation improvement. It is not represented as a reviewer-requested change.
+**Before:**
+
+The `POST /pupils` route returned HTTP 503 for all caught errors, including unexpected internal errors.
+
+**Change:**
+
+During developer self-review, the error handling was corrected to distinguish database connection or busy errors from unexpected internal errors.
+
+**After:**
+
+- Database unavailable or busy: HTTP 503.
+- Unexpected internal error: HTTP 500.
+- Generic error responses protect internal database details.
+- Automated tests cover both error conditions.
+
+**Commit:** `fed9c90`
+**Merge commit:** `a1c583b`
+**Pull request:** [PR #9](https://github.com/sundayolakunleok-maker/nafaschool-okegbemi/pull/9)
+
+**Independent review:** Approved by `victory4110` before merge.
+
+This correction was identified during developer self-review and subsequently approved through independent pull-request review. It is not represented as a change requested by the reviewer.
 
 ## 7. Test evidence
 
@@ -168,7 +196,7 @@ The complete test command was:
 
 `node node_modules/vitest/vitest.mjs run --testTimeout=60000 --maxWorkers=1 --minWorkers=1`
 
-Recorded result:
+**Final recorded result after PR #9:**
 
 | Test file | Tests passed |
 |---|---:|
@@ -177,12 +205,27 @@ Recorded result:
 | paymentRules.test.ts | 51 |
 | payments.integration.test.ts | 17 |
 | payments.route.test.ts | 4 |
-| pupils.route.test.ts | 10 |
-| **Total** | **115** |
+| pupils.route.test.ts | 12 |
+| **Total** | **117** |
 
-Additional route tests verify HTTP 503 responses when the database is unavailable, including the pupil balance endpoint.
+- Test files passed: 6
+- Tests passed: 117
+- Test failures: 0
 
-## 8. Review conclusion
+The pupil route tests include coverage for database-unavailable and unexpected internal errors during pupil registration.
+
+## 8. Independent review record
+
+**PR #9:** Fix pupil registration database error handling
+
+**Reviewer:** `victory4110`
+**Review decision:** Approved
+**Merge status:** Merged into `main`
+**Merge commit:** `a1c583b`
+
+The approval was recorded on GitHub before the pull request was merged.
+
+## 9. Review conclusion
 
 The reviewed implementation demonstrates input validation, parameterised database queries, transaction handling, duplicate request protection, installment enforcement and database error handling.
 
@@ -190,4 +233,4 @@ The main outstanding security limitation is the absence of authentication and ro
 
 The application should not be described as production-ready until that limitation and other deployment security requirements have been addressed.
 
-**Review classification:** Developer self-review completed. Independent reviewer comments remain subject to reviewer confirmation.
+**Review classification:** Developer self-review completed, with independent pull-request approval recorded for PR #9.
