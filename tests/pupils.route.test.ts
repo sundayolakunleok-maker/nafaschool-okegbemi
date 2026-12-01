@@ -359,4 +359,62 @@ describe("GET /pupils/:id/balance", () => {
       });
     });
   });
+
+  it("returns 503 when pupil registration database is unavailable", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const sql = (() =>
+      Promise.reject(
+        Object.assign(new Error("connection refused"), {
+          code: "ECONNREFUSED",
+        })
+      )) as unknown as Sql;
+
+    await withServer(sql, async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/pupils`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: "Awa Diop",
+          class: "CM1",
+          guardianName: "Mariama Diop",
+          guardianPhone: "+221700000000",
+        }),
+      });
+
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual({
+        error: "Service unavailable. Please try again later.",
+        code: "SERVICE_UNAVAILABLE",
+      });
+    });
+  });
+
+  it("returns 500 for an unexpected pupil registration error", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const sql = (() =>
+      Promise.reject(new Error("unexpected database error"))) as unknown as Sql;
+
+    await withServer(sql, async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/pupils`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: "Awa Diop",
+          class: "CM1",
+          guardianName: "Mariama Diop",
+          guardianPhone: "+221700000000",
+        }),
+      });
+
+      expect(response.status).toBe(500);
+      expect(await response.json()).toEqual({
+        error: "An unexpected error occurred.",
+        code: "INTERNAL_ERROR",
+      });
+    });
+  });
+
+
 });
