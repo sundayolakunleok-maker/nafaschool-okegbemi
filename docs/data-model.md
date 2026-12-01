@@ -4,7 +4,7 @@
 
 NafaSchool is a school fee management system for Complexe Scolaire Les Palmiers in Pikine, Senegal. It manages pupil information, guardian details, school fee schedules and payment records.
 
-The database will use PostgreSQL to store financial records centrally.
+The database uses PostgreSQL to store financial records centrally.
 
 ## 2. Database Entities
 
@@ -31,7 +31,7 @@ Stores pupil information and links each pupil to a guardian.
 
 ### C. FeeSchedule
 
-Stores the approved school fee for each term.
+Stores the approved school fee and installment limit for each term.
 
 | Field | Data Type | Description |
 |---|---|---|
@@ -46,12 +46,13 @@ Maximum installments: 3.
 
 ### D. Payment
 
-Stores individual payments made by pupils.
+Stores individual payments made towards a pupil's fee schedule.
 
 | Field | Data Type | Description |
 |---|---|---|
 | id | INTEGER | Primary key |
 | pupil_id | INTEGER | Foreign key referencing Pupil |
+| fee_schedule_id | INTEGER | Foreign key referencing FeeSchedule |
 | amount | INTEGER | Amount paid in XOF |
 | method | TEXT | Payment method |
 | request_id | TEXT | Unique client request identifier |
@@ -63,28 +64,31 @@ Stores individual payments made by pupils.
 - Each pupil belongs to one guardian.
 - One pupil can have many payment records.
 - Each payment belongs to one pupil.
-- A fee schedule defines the approved fee and installment limit for a term.
+- One fee schedule can be associated with many payment records.
+- Each payment references one fee schedule.
+- The pupil and fee schedule together identify the fee obligation against which a payment is recorded.
 
 ## 4. Data Integrity Rules
 
 1. Every pupil must have a valid guardian.
-2. Every payment must belong to an existing pupil.
-3. Payment amounts must be positive.
-4. Each payment request ID must be unique to prevent duplicate payment records.
-5. Fee amounts and installment limits are stored in the FeeSchedule table.
-6. Outstanding balances and installments used are calculated by the server, not stored as permanent pupil fields.
-7. Database constraints protect relationships and required fields.
+2. Every payment must reference an existing pupil.
+3. Every payment must reference an existing fee schedule.
+4. Payment amounts must be positive.
+5. Each payment request ID must be unique to prevent duplicate payment records.
+6. Fee amounts and installment limits are stored in the FeeSchedule table.
+7. Outstanding balances and installments used are calculated by the server, not stored as permanent pupil fields.
+8. Database constraints protect relationships and required fields.
 
 ## 5. Server-Side Calculations
 
-The backend will calculate:
+The backend calculates:
 
 - Total fees due.
-- Total payments received.
+- Total payments received for a pupil and fee schedule.
 - Number of installments used.
 - Outstanding balance.
 
-Calculations will use central PostgreSQL records rather than figures supplied by the browser.
+Calculations use central PostgreSQL records rather than figures supplied by the browser.
 
 ## 6. Database Technology
 
@@ -93,4 +97,4 @@ Calculations will use central PostgreSQL records rather than figures supplied by
 - Application: NafaSchool
 - Currency: West African CFA franc (XOF)
 
-This data model supports accurate payment records, reliable balance calculations and future reporting.
+This data model supports payment tracking against individual fee schedules, balance calculations and future reporting.

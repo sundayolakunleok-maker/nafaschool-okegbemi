@@ -1,134 +1,79 @@
-\# NafaSchool Architecture Decision Record #2
+﻿# Decision Record #2: NafaSchool System Architecture
 
+**Project:** NafaSchool School Fee Management System  
+**Course:** MIT 624 AI-Powered Software Development  
+**Decision:** Use a simple layered monolithic architecture with PostgreSQL.
 
+## 1. Context
 
-\*\*Project:\*\* NafaSchool School Fee Management System  
+NafaSchool is being developed for Complexe Scolaire Les Palmiers in Pikine, Senegal, where one administrator, Mariama Diallo, manages approximately 380 pupils.  
+The application must work on inexpensive mobile phones and other basic devices used by the school community.  
+Internet access and mobile data connectivity are patchy and unreliable.  
+The school has no budget for paid software licences or expensive infrastructure.  
+One developer is responsible for building, testing, deploying, and maintaining the system.
 
-\*\*Feature:\*\* Recording School Fee Payments  
+## 2. Options considered
 
-\*\*Decision:\*\* Simple Layered Monolithic Architecture with PostgreSQL  
+### Option A: Simple browser-based application with local storage
 
-\*\*Status:\*\* Accepted  
+The application could run in a browser and store records locally on the device.
 
-\*\*Author:\*\* Sunday Okegbemi  
+**Advantages:**
+- Simple and inexpensive to build.
+- Can work without an internet connection on the device.
+- Requires little infrastructure.
 
-\*\*Date:\*\* 25 November 2026
+**Disadvantages:**
+- Records may remain on one device.
+- Data sharing and backups are difficult.
+- Multiple users cannot reliably work with the same records.
 
+### Option B: Layered monolithic application with PostgreSQL
 
+The application uses a client interface, a defined API, a backend application, and one PostgreSQL database.
 
-\## 1. Context
+**Advantages:**
+- Clear separation between the interface, business rules, and data.
+- Centralised pupil, fee, and payment records.
+- Easier to test and maintain than a distributed system.
+- PostgreSQL supports transactions and data integrity.
 
+**Disadvantages:**
+- Online access is needed for server-based operations.
+- The system requires database hosting and backups.
+- Authentication and authorisation must be completed before public production use.
 
+### Option C: Distributed services or microservices
 
-NafaSchool is being developed for Complexe Scolaire Les Palmiers in Pikine, Senegal. The school manages approximately 380 pupils and has one administrator, Mariama Diallo.
+The system could be split into independently deployed services.
 
+**Advantages:**
+- Services can be scaled independently.
+- Components can be deployed separately.
 
+**Disadvantages:**
+- More infrastructure and operational work.
+- Harder for one developer to maintain.
+- Unnecessary complexity for a school serving approximately 380 pupils.
 
-The application must work within a limited budget, support inexpensive devices, and account for unreliable internet connectivity. It will be developed and maintained by one developer.
+## 3. Decision
 
+Option B, a layered monolithic application using PostgreSQL, was selected. It provides centralised records, transaction support, and a manageable structure for one developer. The system will use a clear API contract between the client and backend. Payment records will be entered after cash or mobile-money payments have been confirmed; this project does not integrate directly with a payment gateway.
 
+## 4. Consequences
 
-Since the system handles school fee payments, protecting financial records and ensuring accurate balances are important requirements.
+**Positive consequences:**
+- Pupil, guardian, fee schedule, and payment records are stored centrally.
+- Server-side validation and calculations reduce reliance on the browser.
+- Database transactions help protect payment records from inconsistent updates.
+- The architecture is suitable for the current size and budget of the school.
 
+**Trade-offs and limitations:**
+- Server-based operations depend on internet connectivity.
+- Database backups and access controls must be maintained.
+- Authentication, authorisation, rate limiting, and audit logging are still required before public production deployment.
+- The architecture may need revision if the school's requirements grow substantially.
 
+## 5. Implementation boundary
 
-\## 2. Architecture Options Considered
-
-
-
-Three main options were considered:
-
-
-
-1\. \*\*SPA with localStorage:\*\* A simple browser-based application that stores records locally. It is inexpensive and easy to maintain but creates a risk of permanent data loss if browser storage or the device fails.
-
-2\. \*\*Layered monolithic web application with PostgreSQL:\*\* A browser interface communicates with a backend API, which applies business rules and stores records in a central PostgreSQL database.
-
-3\. \*\*Distributed/P2P architecture:\*\* Multiple devices maintain and synchronise records. This offers independent operation but introduces unnecessary synchronisation and maintenance complexity for a school with one administrator.
-
-
-
-A further comparison examined how the layered architecture could handle temporary internet interruptions through a pending-payment queue.
-
-
-
-\## 3. Decision
-
-
-
-I selected a simple layered monolithic web application with PostgreSQL.
-
-
-
-The application will have:
-
-
-
-\- A presentation layer for the administrator's interface.
-
-\- An API layer for receiving and validating requests.
-
-\- An application layer for payment rules and balance calculations.
-
-\- A data layer using PostgreSQL to store records.
-
-
-
-Payment validation and balance calculations will take place on the server rather than relying on calculations performed in the browser.
-
-
-
-\## 4. Reasons for the Decision
-
-
-
-The selected architecture provides centralised financial records, database constraints, reliable transactions, and a foundation for backups and recovery.
-
-
-
-It is suitable for a school with approximately 380 pupils and one administrator. It also allows the application to remain a single codebase that one developer can maintain.
-
-
-
-\## 5. Alternatives Rejected
-
-
-
-\*\*SPA with localStorage:\*\* Rejected because financial records stored only in browser storage could be lost through device failure, browser data clearing, or accidental deletion.
-
-
-
-\*\*Distributed/P2P architecture:\*\* Rejected because the school does not currently need multiple devices independently synchronising payment records. The added complexity would be difficult to justify.
-
-
-
-\## 6. Consequences and Trade-offs
-
-
-
-The selected architecture introduces responsibilities such as hosting, database security, backups, maintenance, and internet availability.
-
-
-
-During an internet interruption, Mariama may be unable to confirm a payment immediately. A pending-payment mechanism may be added, but a payment will only be treated as confirmed after successful server processing.
-
-
-
-Regular backup and recovery testing will be required.
-
-
-
-\## 7. Final Justification
-
-
-
-I selected this architecture because school fee records are financial records that must be protected against accidental loss and incorrect calculations.
-
-
-
-The system should remain simple enough for one developer to maintain while providing a safer and more reliable way to manage pupil payments than browser-only storage.
-
-
-
-\*\*Decision owner:\*\* Sunday Okegbemi
-
+The client communicates with the backend through documented API routes. The backend validates requests and applies business rules before reading or writing to PostgreSQL. Cash and mobile-money payments are confirmed outside the application and then recorded by an authorised school operator. No external payment gateway is connected in this version.
