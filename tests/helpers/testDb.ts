@@ -1,8 +1,11 @@
-import "dotenv/config";
+﻿import "dotenv/config";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Pool } from "@neondatabase/serverless";
+import { Pool, neonConfig } from "@neondatabase/serverless";
+import ws from "ws";
+
+neonConfig.webSocketConstructor = ws;
 
 const helpersDir = dirname(fileURLToPath(import.meta.url));
 
@@ -113,3 +116,4 @@ export async function seedFeeSchedule(
     installmentsAllowed: row.installments_allowed,
   };
 }
+
