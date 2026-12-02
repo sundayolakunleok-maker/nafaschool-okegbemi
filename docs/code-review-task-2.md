@@ -214,23 +214,36 @@ The complete test command was:
 
 The pupil route tests include coverage for database-unavailable and unexpected internal errors during pupil registration.
 
-## 8. Independent review record
+## 8. Independent review and pull-request evidence
 
-**PR #9:** Fix pupil registration database error handling
+Developer self-reviews were added to the five Task 2 pull requests. Each review addresses the four required criteria: correctness, security, error handling and data integrity.
 
-**Reviewer:** `victory4110`
-**Review decision:** Approved
-**Merge status:** Merged into `main`
-**Merge commit:** `a1c583b`
+| Pull request | Scope | Developer review | Independent reviewer | Decision | Merge commit |
+|---|---|---|---|---|---|
+| [PR #4](https://github.com/sundayolakunleok-maker/nafaschool-okegbemi/pull/4) | Architecture and Decision Record #2 | [Comment](https://github.com/sundayolakunleok-maker/nafaschool-okegbemi/pull/4#issuecomment-7350089056) | victory4110 | Approved | `6e6cacf` |
+| [PR #5](https://github.com/sundayolakunleok-maker/nafaschool-okegbemi/pull/5) | Data model and Neon database | [Comment](https://github.com/sundayolakunleok-maker/nafaschool-okegbemi/pull/5#issuecomment-7349980408) | victory4110 | Approved | `575a8d7` |
+| [PR #6](https://github.com/sundayolakunleok-maker/nafaschool-okegbemi/pull/6) | Fee installment payment API | [Comment](https://github.com/sundayolakunleok-maker/nafaschool-okegbemi/pull/6#issuecomment-7349838349) | okegbemieniolaye | Approved | `b735c23` |
+| [PR #7](https://github.com/sundayolakunleok-maker/nafaschool-okegbemi/pull/7) | Pupil fee balance API | [Comment](https://github.com/sundayolakunleok-maker/nafaschool-okegbemi/pull/7#issuecomment-7349579527) | victory4110 | Approved | `1277e59` |
+| [PR #9](https://github.com/sundayolakunleok-maker/nafaschool-okegbemi/pull/9) | Pupil registration error handling | [Comment](https://github.com/sundayolakunleok-maker/nafaschool-okegbemi/pull/9#issuecomment-7349370135) | victory4110 | Approved | `a1c583b` |
 
-The approval was recorded on GitHub before the pull request was merged.
+All five pull requests were merged into `main`. The developer review comments document the four review criteria for each change. Independent approvals are recorded on GitHub.
+
+### Review evidence notes
+
+- PR #4 reviewed the selected architecture, database design, security boundaries, error handling and data consistency.
+- PR #5 reviewed the relational data model, database credentials, connection configuration and relationships between records.
+- PR #6 reviewed payment validation, parameterised queries, transaction handling, duplicate-payment protection and installment rules.
+- PR #7 reviewed pupil and fee schedule validation, balance calculations, error responses and separation of payments by fee schedule.
+- PR #9 reviewed pupil registration validation, generic error responses, database failure classification and atomic pupil/guardian registration.
 
 ## 9. Review conclusion
 
-The reviewed implementation demonstrates input validation, parameterised database queries, transaction handling, duplicate request protection, installment enforcement and database error handling.
+The Task 2 code review covers correctness, security, error handling and data integrity across five pull requests.
 
-The main outstanding security limitation is the absence of authentication and role-based authorisation on the payment endpoint.
+The reviewed implementation includes input validation, parameterised database queries, transaction handling, duplicate request protection, installment enforcement, fee-schedule-specific balance calculations and database error handling.
 
-The application should not be described as production-ready until that limitation and other deployment security requirements have been addressed.
+The final recorded automated test result after PR #9 was 117 passing tests across six test files, with zero failures.
 
-**Review classification:** Developer self-review completed, with independent pull-request approval recorded for PR #9.
+The main outstanding security limitation is the absence of authentication and role-based authorisation on the payment endpoint. The application should not be described as production-ready until this limitation and other deployment security requirements have been addressed.
+
+**Review classification:** Developer self-review recorded for PRs #4, #5, #6, #7 and #9, with independent pull-request approvals recorded on GitHub.
