@@ -35,7 +35,7 @@ export async function createTestPool(connectionString: string): Promise<Pool> {
     connectionString,
     max: 5,
     idleTimeoutMillis: 10_000,
-    connectionTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 30_000,
   });
 
   const schemaSql = readFileSync(join(helpersDir, "schema.sql"), "utf8");
@@ -106,7 +106,6 @@ export async function seedFeeSchedule(
       overrides.installmentsAllowed ?? 3,
     ]
   );
-
   const row = result.rows[0];
 
   return {
@@ -114,6 +113,5 @@ export async function seedFeeSchedule(
     term: row.term,
     amount: row.amount,
     installmentsAllowed: row.installments_allowed,
-  };
+ };
 }
-

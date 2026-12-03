@@ -23,7 +23,7 @@ export function createApp({ pool, sql }: AppDependencies) {
     });
   });
 
-  app.use(createPupilsRouter(sql));
+  app.use(createPupilsRouter(sql, pool));
   app.use(createPaymentsRouter(pool));
 
   const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {

@@ -1,6 +1,7 @@
 
 import { Router, type Request, type Response } from "express";
 import type { Sql } from "../db.js";
+import type { Pool } from "@neondatabase/serverless";
 import {
   HttpError,
   isDatabaseBusyError,
@@ -43,7 +44,7 @@ function parsePositiveInt(value: unknown): number | null {
   return parsed;
 }
 
-export function createPupilsRouter(sql: Sql): Router {
+export function createPupilsRouter(sql: Sql, pool: Pool): Router {
   const router = Router();
 
   // POST /pupils: register a pupil and guardian.
@@ -96,15 +97,16 @@ export function createPupilsRouter(sql: Sql): Router {
         });
       }
 
-      const result = await sql`
+      const result = await pool.query(
+        `
         WITH inserted_guardian AS (
           INSERT INTO guardians (name, phone)
-          VALUES (${trimmedGuardianName}, ${trimmedGuardianPhone})
+          VALUES ($1, $2)
           RETURNING id, name, phone
         ),
         inserted_pupil AS (
           INSERT INTO pupils (name, class, guardian_id)
-          SELECT ${trimmedName}, ${trimmedClassName}, id
+          SELECT $3, $4, id
           FROM inserted_guardian
           RETURNING id, name, class, guardian_id
         )
@@ -118,13 +120,20 @@ export function createPupilsRouter(sql: Sql): Router {
         FROM inserted_pupil pupil
         JOIN inserted_guardian guardian
           ON pupil.guardian_id = guardian.id
-      `;
+        `,
+        [
+          trimmedGuardianName,
+          trimmedGuardianPhone,
+          trimmedName,
+          trimmedClassName,
+        ]
+      );
 
-      if (result.length === 0) {
+      if (result.rows.length === 0) {
         throw new Error("Insertion failed");
       }
 
-      const createdRecord = result[0];
+      const createdRecord = result.rows[0];
 
       return res.status(201).json({
         pupil: {
