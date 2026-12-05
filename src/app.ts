@@ -1,4 +1,5 @@
-import express, { type ErrorRequestHandler } from "express";
+﻿import express, { type ErrorRequestHandler } from "express";
+import { timingSafeEqual } from "node:crypto";
 import type { Pool } from "@neondatabase/serverless";
 import type { Sql } from "./db.js";
 import { createPaymentsRouter } from "./routes/payments.js";
@@ -7,15 +8,14 @@ import { createPupilsRouter } from "./routes/pupils.js";
 export interface AppDependencies {
   pool: Pool;
   sql: Sql;
+  apiKey?: string;
 }
 
-export function createApp({ pool, sql }: AppDependencies) {
+export function createApp({ pool, sql, apiKey }: AppDependencies) {
   const app = express();
 
-  // Middleware
   app.use(express.json({ limit: "16kb" }));
 
-  // Health check endpoint
   app.get("/health", (_req, res) => {
     res.status(200).json({
       status: "ok",
@@ -23,10 +23,47 @@ export function createApp({ pool, sql }: AppDependencies) {
     });
   });
 
+  // Protect the API routes when a deployment API key is configured.
+  if (apiKey) {
+    const expectedKey = Buffer.from(apiKey);
+
+    app.use((req, res, next) => {
+      const suppliedKey = req.get("x-api-key");
+
+      if (!suppliedKey) {
+        res.status(401).json({
+          error: "Unauthorized",
+          code: "UNAUTHORIZED",
+        });
+        return;
+      }
+
+      const supplied = Buffer.from(suppliedKey);
+
+      if (
+        supplied.length !== expectedKey.length ||
+        !timingSafeEqual(supplied, expectedKey)
+      ) {
+        res.status(401).json({
+          error: "Unauthorized",
+          code: "UNAUTHORIZED",
+        });
+        return;
+      }
+
+      next();
+    });
+  }
+
   app.use(createPupilsRouter(sql, pool));
   app.use(createPaymentsRouter(pool));
 
-  const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+  const errorHandler: ErrorRequestHandler = (
+    error,
+    _req,
+    res,
+    _next
+  ) => {
     if (error instanceof SyntaxError && "body" in error) {
       res.status(400).json({
         error: "Invalid JSON body",
@@ -39,6 +76,7 @@ export function createApp({ pool, sql }: AppDependencies) {
       "Unhandled error:",
       error instanceof Error ? error.message : "unknown error"
     );
+
     res.status(500).json({
       error: "An unexpected error occurred.",
       code: "INTERNAL_ERROR",
