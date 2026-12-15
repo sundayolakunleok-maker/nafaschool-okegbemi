@@ -214,6 +214,10 @@ describe("evaluatePayment — Option C", () => {
       ok: false,
       status: 422,
       code: "OVERPAYMENT",
+      details: {
+        remaining: 40_000,
+        requestedAmount: 40_001,
+      },
     });
   });
 

@@ -21,6 +21,9 @@ jobs:
 
       - name: Install backend dependencies
         run: npm ci
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
 
       - name: Run unit and route tests
         run: npx vitest run tests/app.security.test.ts tests/feeBalance.test.ts tests/httpError.test.ts tests/paymentRules.test.ts tests/payments.route.test.ts tests/pupils.route.test.ts tests/mobile-payment-network.test.ts tests/mockMobileMoneyVerifier.test.ts mobile/src/demoPayment.test.ts
@@ -31,9 +34,6 @@ jobs:
       - name: Audit backend dependencies
         run: npm audit --audit-level=high
 
-      - name: Install mobile dependencies
-        working-directory: mobile
-        run: npm ci
 
       - name: Audit mobile dependencies
         working-directory: mobile

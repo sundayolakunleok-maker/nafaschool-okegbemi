@@ -176,8 +176,7 @@ export function evaluatePayment(
     };
   }
 
-  // D9 demonstration: overpayment protection temporarily disabled.
-  if (false) {
+  if (amount > remaining) {
     return {
       ok: false,
       status: 422,
