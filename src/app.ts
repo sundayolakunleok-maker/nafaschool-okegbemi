@@ -1,17 +1,19 @@
-﻿import express, { type ErrorRequestHandler } from "express";
+import express, { type ErrorRequestHandler } from "express";
 import { timingSafeEqual } from "node:crypto";
 import type { Pool } from "@neondatabase/serverless";
 import type { Sql } from "./db.js";
 import { createPaymentsRouter } from "./routes/payments.js";
+import type { MobileMoneyVerifier } from "./services/mobileMoneyProvider.js";
 import { createPupilsRouter } from "./routes/pupils.js";
 
 export interface AppDependencies {
   pool: Pool;
   sql: Sql;
   apiKey?: string;
+  mobileMoneyVerifier?: MobileMoneyVerifier;
 }
 
-export function createApp({ pool, sql, apiKey }: AppDependencies) {
+export function createApp({ pool, sql, apiKey, mobileMoneyVerifier }: AppDependencies) {
   const app = express();
 
   app.use(express.json({ limit: "16kb" }));
@@ -56,7 +58,7 @@ export function createApp({ pool, sql, apiKey }: AppDependencies) {
   }
 
   app.use(createPupilsRouter(sql, pool));
-  app.use(createPaymentsRouter(pool));
+  app.use(createPaymentsRouter(pool, mobileMoneyVerifier));
 
   const errorHandler: ErrorRequestHandler = (
     error,

@@ -1,0 +1,56 @@
+name: NafaSchool Task 3 Quality Gate
+
+on:
+  pull_request:
+  push:
+    branches: [main, feature/task3-honest-screen]
+
+jobs:
+  quality:
+    name: Unit, route, build, audit and mobile checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install backend dependencies
+        run: npm ci
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
+
+      - name: Run unit and route tests
+        run: npx vitest run tests/app.security.test.ts tests/feeBalance.test.ts tests/httpError.test.ts tests/paymentRules.test.ts tests/payments.route.test.ts tests/pupils.route.test.ts tests/mobile-payment-network.test.ts tests/mockMobileMoneyVerifier.test.ts mobile/src/demoPayment.test.ts
+
+      - name: Build backend
+        run: npm run build
+
+      - name: Audit backend dependencies
+        run: npm audit --audit-level=high
+
+
+      - name: Audit mobile dependencies
+        working-directory: mobile
+        run: npm audit --audit-level=high
+
+      - name: Generate mobile licence inventory
+        working-directory: mobile
+        run: npx --yes license-checker --production --json > ../mobile-license-report.json
+
+      - name: Upload mobile licence inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-licence-inventory
+          path: mobile-license-report.json
+          if-no-files-found: warn
+
+      - name: Type-check mobile app
+        working-directory: mobile
+        run: npx tsc --noEmit

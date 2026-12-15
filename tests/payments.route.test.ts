@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Pool } from "@neondatabase/serverless";
 import { createApp } from "../src/app";
 import type { Sql } from "../src/db";
+import type { MobileMoneyVerifier } from "../src/services/mobileMoneyProvider";
 
 const unusedSql = (() => {
   throw new Error("SQL client should not be used in this test");
@@ -19,9 +20,10 @@ function failingPool(code = "ECONNREFUSED"): Pool {
 
 async function withServer(
   pool: Pool,
-  run: (baseUrl: string) => Promise<void>
+  run: (baseUrl: string) => Promise<void>,
+  mobileMoneyVerifier?: MobileMoneyVerifier
 ): Promise<void> {
-  const app = createApp({ pool, sql: unusedSql });
+  const app = createApp({ pool, sql: unusedSql, mobileMoneyVerifier });
   const server = app.listen(0);
 
   await new Promise<void>((resolve) => server.once("listening", resolve));
@@ -104,6 +106,121 @@ describe("POST /payments route", () => {
     });
   });
 
+
+  it("rejects mobile money when no verifier is configured", async () => {
+    const pool = failingPool();
+    const connectSpy = vi.spyOn(pool, "connect");
+
+    await withServer(pool, async (baseUrl) => {
+      const response = await postPayment(baseUrl, {
+        ...validPayment,
+        method: "mobile_money",
+        providerReference: "MOCK-REF-001",
+      });
+
+      expect(response.status).toBe(503);
+      expect((await response.json()).code).toBe("MOBILE_MONEY_UNAVAILABLE");
+      expect(connectSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  it("rejects mobile money when provider reference is missing", async () => {
+    const verifier = {
+      verifyPayment: vi.fn(async () => ({ verified: true })),
+    };
+
+    await withServer(failingPool(), async (baseUrl) => {
+      const response = await postPayment(baseUrl, {
+        ...validPayment,
+        method: "mobile_money",
+      });
+
+      expect(response.status).toBe(400);
+      expect((await response.json()).code).toBe("INVALID_PROVIDER_REFERENCE");
+      expect(verifier.verifyPayment).not.toHaveBeenCalled();
+    }, verifier);
+  });
+
+  it("rejects an incorrect provider reference without recording", async () => {
+    const pool = failingPool();
+    const connectSpy = vi.spyOn(pool, "connect");
+    const verifier = {
+      verifyPayment: vi.fn(async ({ reference }: { reference: string }) => ({
+        verified: reference === "CORRECT-REF",
+      })),
+    };
+
+    await withServer(pool, async (baseUrl) => {
+      const response = await postPayment(baseUrl, {
+        ...validPayment,
+        method: "mobile_money",
+        providerReference: "WRONG-REF",
+      });
+
+      expect(response.status).toBe(422);
+      expect((await response.json()).code).toBe("MOBILE_MONEY_NOT_VERIFIED");
+      expect(connectSpy).not.toHaveBeenCalled();
+    }, verifier);
+  });
+
+  it("rejects a provider reference when the amount does not match", async () => {
+    const pool = failingPool();
+    const connectSpy = vi.spyOn(pool, "connect");
+    const verifier = {
+      verifyPayment: vi.fn(async ({ amount }: { amount: number }) => ({
+        verified: amount === 30_000,
+      })),
+    };
+
+    await withServer(pool, async (baseUrl) => {
+      const response = await postPayment(baseUrl, {
+        ...validPayment,
+        amount: 25_000,
+        method: "mobile_money",
+        providerReference: "MOCK-REF-001",
+      });
+
+      expect(response.status).toBe(422);
+      expect((await response.json()).code).toBe("MOBILE_MONEY_NOT_VERIFIED");
+      expect(connectSpy).not.toHaveBeenCalled();
+    }, verifier);
+  });
+
+  it("reaches the recording stage only after successful verification", async () => {
+    const pool = failingPool();
+    const connectSpy = vi.spyOn(pool, "connect");
+    const verifier = {
+      verifyPayment: vi.fn(async () => ({ verified: true })),
+    };
+
+    await withServer(pool, async (baseUrl) => {
+      const response = await postPayment(baseUrl, {
+        ...validPayment,
+        method: "mobile_money",
+        providerReference: "MOCK-REF-001",
+      });
+
+      // The deliberately failing pool prevents any real database operation.
+      expect(verifier.verifyPayment).toHaveBeenCalledWith({
+        reference: "MOCK-REF-001",
+        amount: 30_000,
+      });
+      expect(connectSpy).toHaveBeenCalled();
+      expect(response.status).toBe(503);
+    }, verifier);
+  });
+
+  it("keeps cash payments independent of mobile-money verification", async () => {
+    const pool = failingPool();
+    const connectSpy = vi.spyOn(pool, "connect");
+
+    await withServer(pool, async (baseUrl) => {
+      const response = await postPayment(baseUrl, validPayment);
+
+      expect(response.status).toBe(503);
+      expect(connectSpy).toHaveBeenCalled();
+    });
+  });
   it("returns 400 for malformed JSON", async () => {
     await withServer(failingPool(), async (baseUrl) => {
       const response = await postPayment(baseUrl, "{not valid json", true);
