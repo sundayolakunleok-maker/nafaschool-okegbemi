@@ -2,10 +2,14 @@
 
 ## Status and security warning
 
-`POST /payments` is currently **unauthenticated** and has **no authorisation
-checks**. It must not be exposed to the public internet or treated as
-production-ready until authentication, authorisation, rate limiting and audit
-logging are added.
+`GET /health` is public. The pupil and payment API routes require the
+`x-api-key` request header when the application is started through
+`src/server.ts`. The server refuses to start unless `API_KEY` is configured
+with at least 32 characters.
+
+The application compares supplied API keys using a timing-safe comparison.
+This API-key check does not provide individual user accounts or role-based
+authorisation. Rate limiting and audit logging are also not implemented.
 
 This endpoint records financial data. The server calculates all fees, balances
 and installment counts from PostgreSQL; it never trusts totals supplied by the
@@ -33,6 +37,7 @@ rows first.
 ```http
 POST /payments
 Content-Type: application/json
+x-api-key: YOUR_PRIVATE_API_KEY
 ```
 
 ```json
@@ -71,8 +76,8 @@ With the current 90,000 XOF / 3-installment schedule:
 
 | Payments already recorded | Requested amount | Result |
 |---|---|---|
-| 0 | 1–90,000 | `201` (90,000 settles early) |
-| 1 | 1–remaining | `201` |
+| 0 | 1ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“90,000 | `201` (90,000 settles early) |
+| 1 | 1ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“remaining | `201` |
 | 2 | less than remaining | `400` `FINAL_INSTALLMENT_MUST_SETTLE` |
 | 2 | exactly remaining | `201`, balance becomes 0 |
 | 2 | more than remaining | `422` `OVERPAYMENT` |
@@ -82,10 +87,10 @@ With the current 90,000 XOF / 3-installment schedule:
 ## Idempotency
 
 - Same `requestId` and identical `pupilId`, `feeScheduleId`, `amount`, and
-  `method` → `200`, original payment returned, no new row inserted.
-- Same `requestId` with different payment details → `409`
+  `method` ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ `200`, original payment returned, no new row inserted.
+- Same `requestId` with different payment details ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ `409`
   `REQUEST_ID_CONFLICT`.
-- New payment → `201`.
+- New payment ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ `201`.
 - Identical retries include the `Idempotent-Replay: true` response header.
 - The idempotency lookup runs before the settled/limit checks, so retrying a
   payment after the fee is settled still returns the original payment.

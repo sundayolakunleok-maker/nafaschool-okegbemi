@@ -37,9 +37,11 @@ The main objective is to provide one reliable school fee management system that 
 - `POST /pupils` — register a pupil and guardian.
 - `POST /payments` — record a school fee payment.
 
-> **Development only:** `POST /payments` is currently unauthenticated and has no
-> authorisation checks. It must not be treated as production-ready until
-> authentication, authorisation, rate limiting and audit logging are added.
+> **Authentication:** `GET /health` is public. The pupil and payment API routes
+> require the `x-api-key` request header when running through the server entry
+> point. Configure a private `API_KEY` of at least 32 characters. This API-key
+> check is not a substitute for user-level authorisation, rate limiting or audit
+> logging.
 
 See [docs/payments-api.md](docs/payments-api.md) for the payment contract,
 installment policy, migration steps and test instructions.
