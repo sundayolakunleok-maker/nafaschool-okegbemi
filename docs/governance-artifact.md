@@ -1141,3 +1141,48 @@ Known limitations have been retained rather than presented as completed capabili
 **Course:** MIT 624, AI-Powered Software Development
 
 **Date:** 17 December 2026
+
+# 13. Additional Governance Decisions and Disclosures
+
+## 13.1 Decision Record #4
+
+Decision Record #4 establishes the isolated database testing strategy adopted during Task 4.
+
+The project uses a dedicated disposable Neon testing branch for destructive integration tests. The application database and test database are kept separate. The final test configuration uses a 90-second test timeout, a 45-second hook timeout and sequential test-file execution.
+
+See `docs/decision-record-4.md`.
+
+## 13.2 Actual AI Contribution Disclosure
+
+AI assistance was used during NafaSchool development and documentation.
+
+OpenCode, OpenRouter and DeepSeek V3.2 were used for AI-assisted software development tasks, as recorded in the model-selection and AI-use policies.
+
+OpenAI ChatGPT was also used to support interpretation of test outputs, implementation planning, documentation review and governance preparation.
+
+AI suggestions were not treated as independently approved changes. The accountable developer reviewed commands and accepted documentation, ran project checks and remains responsible for the final implementation, test results and release decisions.
+
+## 13.3 Honest Harm and Risk Register
+
+The system handles school and payment-related records. Incorrect operation could cause harm to pupils, guardians and school administrators.
+
+| Potential harm | Possible effect | Current control or remaining action |
+|---|---|---|
+| Incorrect fee balance | A family could be asked to pay an incorrect amount | Server-side balance calculation and automated tests |
+| Duplicate payment recording | A family could appear to have paid twice | Request ID idempotency and integration tests |
+| Accepted overpayment | Incorrect financial records | Server-side overpayment and installment rules |
+| Exposure of pupil or guardian data | Loss of privacy | Keep identifiable data and credentials out of hosted AI tools; further access controls required |
+| Uncertain payment after network interruption | A parent could retry and create confusion | Reuse the original request ID and wait for server confirmation |
+| False mobile-money confirmation | An unverified transaction could be treated as paid | Live provider verification is not configured; mock verification must not be presented as real provider confirmation |
+| API credential exposure | Unauthorised access to protected routes | Do not place the private API key inside the mobile application |
+| Database outage or poor connectivity | Delayed balance retrieval or payment recording | Honest error states and retry guidance; uninterrupted access is not guaranteed |
+
+These controls reduce identified risks but do not eliminate them. Individual authentication, role-based permissions, rate limiting, audit logging, secure mobile authentication and operational monitoring remain required work.
+
+## 13.4 Final Evidence Boundary
+
+The recorded 140 passing automated tests demonstrate the tested behaviours under the recorded test configuration. They do not prove that every production scenario has been tested.
+
+The mobile TypeScript check does not establish full mobile-to-backend integration. The database integration tests do not prove that the initial application migrations have been executed against a separate empty application database.
+
+The existing Render deployment was deliberately left unchanged during Task 4 verification.
