@@ -281,7 +281,7 @@ Run the complete backend and mobile-related test suite from the repository root:
 npm test
 ```
 
-The test script allows up to 20 seconds per test to accommodate slower database integration tests.
+The test script allows up to 90 seconds per test and 45 seconds for setup and cleanup hooks. Test files run sequentially (--no-file-parallelism) to reduce load on the remote Neon test database.
 
 Run the backend build:
 
